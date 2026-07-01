@@ -1,0 +1,203 @@
+version: '3.8'
+
+services:
+  # ─── Databases ───────────────────────────────────────────────
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    networks:
+      - logistica-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-return:
+    image: postgres:16-alpine
+    container_name: postgres-return
+    environment:
+      POSTGRES_DB: return_db
+      POSTGRES_USER: return_user
+      POSTGRES_PASSWORD: return_pass
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_return_data:/var/lib/postgresql/data
+    networks:
+      - logistica-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U return_user -d return_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-warehouse:
+    image: postgres:16-alpine
+    container_name: postgres-warehouse
+    environment:
+      POSTGRES_DB: warehouse_db
+      POSTGRES_USER: warehouse_user
+      POSTGRES_PASSWORD: warehouse_pass
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_warehouse_data:/var/lib/postgresql/data
+    networks:
+      - logistica-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warehouse_user -d warehouse_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_pass
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_notification_data:/var/lib/postgresql/data
+    networks:
+      - logistica-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Microservicios ───────────────────────────────────────────
+  eureka-server:
+    build: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - logistica-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_URI: http://eureka-server:8761/eureka
+      JWT_SECRET: ${JWT_SECRET:-logistica-inversa-secret-key-2024-super-secure}
+    networks:
+      - logistica-net
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASS: auth_pass
+      EUREKA_URI: http://eureka-server:8761/eureka
+      JWT_SECRET: ${JWT_SECRET:-logistica-inversa-secret-key-2024-super-secure}
+      JWT_EXPIRATION: 86400000
+    networks:
+      - logistica-net
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  return-service:
+    build: ./return-service
+    container_name: return-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_HOST: postgres-return
+      DB_PORT: 5432
+      DB_NAME: return_db
+      DB_USER: return_user
+      DB_PASS: return_pass
+      EUREKA_URI: http://eureka-server:8761/eureka
+    networks:
+      - logistica-net
+    depends_on:
+      postgres-return:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  warehouse-service:
+    build: ./warehouse-service
+    container_name: warehouse-service
+    ports:
+      - "8083:8083"
+    environment:
+      DB_HOST: postgres-warehouse
+      DB_PORT: 5432
+      DB_NAME: warehouse_db
+      DB_USER: warehouse_user
+      DB_PASS: warehouse_pass
+      EUREKA_URI: http://eureka-server:8761/eureka
+    networks:
+      - logistica-net
+    depends_on:
+      postgres-warehouse:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      DB_HOST: postgres-notification
+      DB_PORT: 5432
+      DB_NAME: notification_db
+      DB_USER: notification_user
+      DB_PASS: notification_pass
+      EUREKA_URI: http://eureka-server:8761/eureka
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-noreply@logistica.com}
+      MAIL_PASS: ${MAIL_PASS:-}
+    networks:
+      - logistica-net
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+networks:
+  logistica-net:
+    driver: bridge
+
+volumes:
+  postgres_auth_data:
+  postgres_return_data:
+  postgres_warehouse_data:
+  postgres_notification_data:

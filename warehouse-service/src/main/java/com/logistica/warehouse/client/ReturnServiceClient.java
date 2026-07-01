@@ -1,0 +1,15 @@
+package com.logistica.warehouse.client;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.Map;
+
+@FeignClient(name = "return-service")
+public interface ReturnServiceClient {
+
+    @PatchMapping("/returns/{id}/status")
+    void updateReturnStatus(@PathVariable("id") String returnId, @RequestBody Map<String, Object> statusUpdate);
+}

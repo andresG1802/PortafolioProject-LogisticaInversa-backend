@@ -1,0 +1,25 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IntelliJ / VS Code
+.idea/
+*.iml
+.vscode/
+*.classpath
+*.project
+.settings/
+
+# Spring Boot
+*.log
+logs/
+
+# Variables de entorno — NUNCA subir esto
+.env
+
+# OS
+.DS_Store
+Thumbs.db
