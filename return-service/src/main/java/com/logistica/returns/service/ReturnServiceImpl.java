@@ -111,10 +111,11 @@ public class ReturnServiceImpl implements ReturnService {
 
     @Override
     @Transactional
-    public ReturnResponse cancelReturn(UUID id, String customerId) {
+    public ReturnResponse cancelReturn(UUID id, String customerEmail) {
         ReturnRequest returnRequest = findOrThrow(id);
 
-        if (!returnRequest.getCustomerId().equals(customerId)) {
+        // El controller recibe X-User-Name (el email, subject del JWT), no el id del usuario.
+        if (!returnRequest.getCustomerEmail().equalsIgnoreCase(customerEmail)) {
             throw new InvalidReturnStatusException("Not authorized to cancel this return");
         }
 
@@ -139,7 +140,8 @@ public class ReturnServiceImpl implements ReturnService {
             case APPROVED -> next == ReturnStatus.LABEL_GENERATED || next == ReturnStatus.CANCELLED;
             case LABEL_GENERATED -> next == ReturnStatus.SHIPPED;
             case SHIPPED -> next == ReturnStatus.RECEIVED;
-            case RECEIVED -> next == ReturnStatus.INSPECTED;
+            // La inspeccion puede rechazar directamente (warehouse-service envia REJECTED desde RECEIVED).
+            case RECEIVED -> next == ReturnStatus.INSPECTED || next == ReturnStatus.REJECTED;
             case INSPECTED -> next == ReturnStatus.REFUND_PROCESSING || next == ReturnStatus.REJECTED;
             case REFUND_PROCESSING -> next == ReturnStatus.COMPLETED;
             default -> false;

@@ -16,5 +16,5 @@ public interface ReturnService {
     Page<ReturnResponse> getReturnsByCustomer(String customerId, ReturnStatus status, Pageable pageable);
     Page<ReturnResponse> getAllReturns(Pageable pageable);
     ReturnResponse updateStatus(UUID id, StatusUpdateRequest request);
-    ReturnResponse cancelReturn(UUID id, String customerId);
+    ReturnResponse cancelReturn(UUID id, String customerEmail);
 }
