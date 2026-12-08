@@ -1,7 +1,6 @@
 package com.logistica.gateway.filter;
 
 import com.logistica.gateway.util.JwtUtil;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
@@ -13,14 +12,14 @@ import reactor.core.publisher.Mono;
 
 @Component
 @Slf4j
-@RequiredArgsConstructor
 public class AuthenticationFilter extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
 
     private final JwtUtil jwtUtil;
 
-    public AuthenticationFilter() {
+    // Un solo constructor: Spring inyecta JwtUtil. (Antes habia uno sin argumentos que lo dejaba en null.)
+    public AuthenticationFilter(JwtUtil jwtUtil) {
         super(Config.class);
-        this.jwtUtil = null;
+        this.jwtUtil = jwtUtil;
     }
 
     @Override
