@@ -80,25 +80,29 @@ services:
 
   # ─── Microservicios ───────────────────────────────────────────
   eureka-server:
-    build: ./eureka-server
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
     container_name: eureka-server
     ports:
       - "8761:8761"
     networks:
       - logistica-net
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      test: ["CMD-SHELL", "wget -qO- http://eureka:eureka-pass@localhost:8761/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
 
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     container_name: api-gateway
     ports:
       - "8080:8080"
     environment:
-      EUREKA_URI: http://eureka-server:8761/eureka
+      EUREKA_URI: http://eureka:eureka-pass@eureka-server:8761/eureka
       JWT_SECRET: ${JWT_SECRET:-logistica-inversa-secret-key-2024-super-secure}
     networks:
       - logistica-net
@@ -107,7 +111,9 @@ services:
         condition: service_healthy
 
   auth-service:
-    build: ./auth-service
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
     container_name: auth-service
     ports:
       - "8081:8081"
@@ -117,7 +123,7 @@ services:
       DB_NAME: auth_db
       DB_USER: auth_user
       DB_PASS: auth_pass
-      EUREKA_URI: http://eureka-server:8761/eureka
+      EUREKA_URI: http://eureka:eureka-pass@eureka-server:8761/eureka
       JWT_SECRET: ${JWT_SECRET:-logistica-inversa-secret-key-2024-super-secure}
       JWT_EXPIRATION: 86400000
     networks:
@@ -129,7 +135,9 @@ services:
         condition: service_healthy
 
   return-service:
-    build: ./return-service
+    build:
+      context: .
+      dockerfile: return-service/Dockerfile
     container_name: return-service
     ports:
       - "8082:8082"
@@ -139,7 +147,7 @@ services:
       DB_NAME: return_db
       DB_USER: return_user
       DB_PASS: return_pass
-      EUREKA_URI: http://eureka-server:8761/eureka
+      EUREKA_URI: http://eureka:eureka-pass@eureka-server:8761/eureka
     networks:
       - logistica-net
     depends_on:
@@ -149,7 +157,9 @@ services:
         condition: service_healthy
 
   warehouse-service:
-    build: ./warehouse-service
+    build:
+      context: .
+      dockerfile: warehouse-service/Dockerfile
     container_name: warehouse-service
     ports:
       - "8083:8083"
@@ -159,7 +169,7 @@ services:
       DB_NAME: warehouse_db
       DB_USER: warehouse_user
       DB_PASS: warehouse_pass
-      EUREKA_URI: http://eureka-server:8761/eureka
+      EUREKA_URI: http://eureka:eureka-pass@eureka-server:8761/eureka
     networks:
       - logistica-net
     depends_on:
@@ -169,7 +179,9 @@ services:
         condition: service_healthy
 
   notification-service:
-    build: ./notification-service
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
     container_name: notification-service
     ports:
       - "8084:8084"
@@ -179,7 +191,7 @@ services:
       DB_NAME: notification_db
       DB_USER: notification_user
       DB_PASS: notification_pass
-      EUREKA_URI: http://eureka-server:8761/eureka
+      EUREKA_URI: http://eureka:eureka-pass@eureka-server:8761/eureka
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USER: ${MAIL_USER:-noreply@logistica.com}
